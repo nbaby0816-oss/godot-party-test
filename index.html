@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>線上互動聊天與扣血</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft JhengHei", sans-serif;
+      background: #1b2838;
+      color: #f1f5f9;
+      min-height: 100dvh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 14px;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 460px;
+      background: #2c435e;
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    h1 {
+      font-size: 20px;
+      text-align: center;
+      margin-bottom: 14px;
+    }
+
+    .login-box {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    input[type="text"],
+    input[type="number"] {
+      padding: 11px 13px;
+      border-radius: 10px;
+      border: 1px solid #4c6b8e;
+      background: #172230;
+      color: #ffffff;
+      font-size: 15px;
+      outline: none;
+    }
+
+    input:focus {
+      border-color: #7cc4fa;
+    }
+
+    button {
+      padding: 11px 14px;
+      border: none;
+      border-radius: 10px;
+      background: #7cc4fa;
+      color: #0f172a;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    .status {
+      margin-top: 8px;
+      text-align: center;
+      font-size: 13px;
+      color: #cbd5e1;
+    }
+
+    .play-view {
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .player-header {
+      background: #1c2d40;
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .player-name {
+      font-size: 17px;
+      font-weight: 700;
+    }
+
+    .hp-badge {
+      font-size: 16px;
+      font-weight: 700;
+      color: #4ade80;
+    }
+
+    .hp-badge.low {
+      color: #f87171;
+    }
+
+    .damage-panel {
+      background: #1c2d40;
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .damage-top {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+    }
+
+    .damage-top input {
+      width: 90px;
+      padding: 7px 10px;
+      font-size: 14px;
+    }
+
+    .player-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .dmg-btn {
+      background: #f87171;
+      color: #1e1b18;
+      padding: 7px 10px;
+      font-size: 13px;
+      border-radius: 8px;
+    }
+
+    .chat-box {
+      height: 270px;
+      overflow-y: auto;
+      background: #162231;
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      border: 1px solid #3a5473;
+    }
+
+    .msg-row {
+      display: flex;
+      flex-direction: column;
+      max-width: 80%;
+    }
+
+    .msg-row.mine {
+      align-self: flex-end;
+      align-items: flex-end;
+    }
+
+    .msg-row.other {
+      align-self: flex-start;
+      align-items: flex-start;
+    }
+
+    .msg-row.system {
+      align-self: center;
+      align-items: center;
+      max-width: 95%;
+    }
+
+    .msg-sender {
+      font-size: 11px;
+      color: #94a3b8;
+      margin-bottom: 3px;
+      padding: 0 4px;
+    }
+
+    .msg-bubble {
+      padding: 9px 13px;
+      border-radius: 14px;
+      font-size: 15px;
+      line-height: 1.4;
+      word-break: break-word;
+    }
+
+    .msg-row.mine .msg-bubble {
+      background: #38bdf8;
+      color: #082f49;
+      border-bottom-right-radius: 4px;
+      font-weight: 500;
+    }
+
+    .msg-row.other .msg-bubble {
+      background: #334b68;
+      color: #f8fafc;
+      border-bottom-left-radius: 4px;
+    }
+
+    .msg-row.system .msg-bubble {
+      background: rgba(148, 163, 184, 0.16);
+      color: #cbd5e1;
+      font-size: 12px;
+      padding: 5px 10px;
+      border-radius: 999px;
+    }
+
+    .chat-form {
+      display: flex;
+      gap: 8px;
+    }
+
+    .chat-form input {
+      flex: 1;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div id="loginView" class="login-box">
+      <h1>輸入你的名字加入</h1>
+      <input id="nameInput" type="text" placeholder="例如：阿明" maxlength="20" />
+      <button id="joinBtn" type="button">進入房間</button>
+      <div id="statusText" class="status">連線中…</div>
+    </div>
+
+    <div id="playView" class="play-view">
+      <div class="player-header">
+        <div id="displayName" class="player-name">玩家</div>
+        <div id="hpText" class="hp-badge">HP 100 / 100</div>
+      </div>
+
+      <div class="damage-panel">
+        <div class="damage-top">
+          <span>扣血量：</span>
+          <input id="damageAmountInput" type="number" min="0" max="9999" value="10" />
+          <span style="color:#94a3b8;">點選下方玩家扣血</span>
+        </div>
+        <div id="playerButtons" class="player-buttons"></div>
+      </div>
+
+      <div id="chatBox" class="chat-box"></div>
+
+      <form id="chatForm" class="chat-form">
+        <input id="chatInput" type="text" placeholder="輸入想說的話..." maxlength="200" autocomplete="off" />
+        <button type="submit">送出</button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const wsProtocol = location.protocol === "https:" ? "wss:" : "ws:";
+    const wsUrl = `${wsProtocol}//${location.host}`;
+    const socket = new WebSocket(wsUrl);
+
+    let myClientId = "";
+    let joined = false;
+    let latestPlayers = [];
+    const renderedIds = new Set();
+
+    const loginView = document.getElementById("loginView");
+    const playView = document.getElementById("playView");
+    const nameInput = document.getElementById("nameInput");
+    const joinBtn = document.getElementById("joinBtn");
+    const statusText = document.getElementById("statusText");
+    const displayName = document.getElementById("displayName");
+    const hpText = document.getElementById("hpText");
+    const damageAmountInput = document.getElementById("damageAmountInput");
+    const playerButtons = document.getElementById("playerButtons");
+    const chatBox = document.getElementById("chatBox");
+    const chatForm = document.getElementById("chatForm");
+    const chatInput = document.getElementById("chatInput");
+
+    function updateHpDisplay(hp) {
+      const safeHp = Math.max(0, Number(hp) || 0);
+      hpText.textContent = `HP ${safeHp} / 100`;
+      if (safeHp <= 30) {
+        hpText.classList.add("low");
+      } else {
+        hpText.classList.remove("low");
+      }
+    }
+
+    function renderPlayerButtons(players) {
+      latestPlayers = Array.isArray(players) ? players : [];
+      playerButtons.innerHTML = "";
+
+      latestPlayers.forEach((p) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "dmg-btn";
+        btn.textContent = `${p.name} (${p.hp})`;
+        btn.addEventListener("click", () => {
+          const rawAmt = Number(damageAmountInput.value);
+          const amount = Number.isFinite(rawAmt) ? Math.max(0, Math.round(rawAmt)) : 10;
+          if (socket.readyState === WebSocket.OPEN) {
+            socket.send(JSON.stringify({
+              type: "damage",
+              targetId: p.id,
+              amount
+            }));
+          }
+        });
+        playerButtons.appendChild(btn);
+      });
+    }
+
+    function appendMessage(msg) {
+      if (!msg || !msg.id || renderedIds.has(msg.id)) return;
+      renderedIds.add(msg.id);
+
+      const row = document.createElement("div");
+      row.className = "msg-row";
+
+      if (msg.isSystem) {
+        row.classList.add("system");
+        const bubble = document.createElement("div");
+        bubble.className = "msg-bubble";
+        bubble.textContent = msg.text;
+        row.appendChild(bubble);
+      } else {
+        const isMine = String(msg.senderId) === String(myClientId);
+        row.classList.add(isMine ? "mine" : "other");
+
+        const senderLabel = document.createElement("div");
+        senderLabel.className = "msg-sender";
+        senderLabel.textContent = isMine ? "我" : msg.senderName;
+
+        const bubble = document.createElement("div");
+        bubble.className = "msg-bubble";
+        bubble.textContent = msg.text;
+
+        row.appendChild(senderLabel);
+        row.appendChild(bubble);
+      }
+
+      chatBox.appendChild(row);
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    socket.addEventListener("open", () => {
+      statusText.textContent = "已連上伺服器";
+    });
+
+    socket.addEventListener("close", () => {
+      statusText.textContent = "已與伺服器斷線，請重新整理";
+    });
+
+    socket.addEventListener("error", () => {
+      statusText.textContent = "無法連線到伺服器";
+    });
+
+    socket.addEventListener("message", (event) => {
+      let data;
+      try {
+        data = JSON.parse(event.data);
+      } catch (_) {
+        return;
+      }
+
+      if (data.type === "init") {
+        myClientId = String(data.clientId || "");
+        if (Array.isArray(data.players)) {
+          renderPlayerButtons(data.players);
+        }
+        if (Array.isArray(data.history)) {
+          data.history.forEach(appendMessage);
+        }
+        return;
+      }
+
+      if (data.type === "joined" && data.player) {
+        myClientId = String(data.player.id);
+        joined = true;
+        displayName.textContent = data.player.name;
+        updateHpDisplay(data.player.hp);
+        renderPlayerButtons(latestPlayers);
+        loginView.style.display = "none";
+        playView.style.display = "flex";
+        return;
+      }
+
+      if (data.type === "players_sync" && Array.isArray(data.players)) {
+        renderPlayerButtons(data.players);
+        const me = data.players.find((p) => String(p.id) === String(myClientId));
+        if (me) {
+          updateHpDisplay(me.hp);
+        }
+        return;
+      }
+
+      if (data.type === "chat" && data.message) {
+        if (joined) {
+          appendMessage(data.message);
+        }
+        return;
+      }
+
+      if (data.type === "hp_update" && data.player) {
+        if (String(data.player.id) === String(myClientId)) {
+          updateHpDisplay(data.player.hp);
+        }
+      }
+    });
+
+    function submitJoin() {
+      const name = nameInput.value.trim();
+      if (!name) {
+        statusText.textContent = "請先輸入名字";
+        nameInput.focus();
+        return;
+      }
+      if (socket.readyState !== WebSocket.OPEN) {
+        statusText.textContent = "尚未連上伺服器，請稍候";
+        return;
+      }
+      socket.send(JSON.stringify({ type: "join", name }));
+    }
+
+    joinBtn.addEventListener("click", submitJoin);
+    nameInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        submitJoin();
+      }
+    });
+
+    chatForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const text = chatInput.value.trim();
+      if (!text || socket.readyState !== WebSocket.OPEN) return;
+      socket.send(JSON.stringify({ type: "chat", text }));
+      chatInput.value = "";
+    });
+  </script>
+</body>
+</html>
